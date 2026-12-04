@@ -10,14 +10,16 @@ The backend and front end for the Meghan Rud ~ Painting gallery. Express serves 
 ## Setup
 
 ```bash
+cd painting-api
 npm install
 npm run seed
 npm run dev
 ```
 
-1. `npm install` installs the dependencies.
-2. `npm run seed` adds 9 paintings and 3 inquiries. It only runs when the database is empty.
-3. `npm run dev` starts the server and restarts it whenever a file changes.
+1. `cd painting-api` moves into the API folder, where `package.json` lives.
+2. `npm install` installs the dependencies.
+3. `npm run seed` adds 9 paintings and 3 inquiries. It only runs when the database is empty.
+4. `npm run dev` starts the server and restarts it whenever a file changes.
 
 Open `http://localhost:3000/` in your browser. To use a different port, run `PORT=4000 npm run dev`.
 
