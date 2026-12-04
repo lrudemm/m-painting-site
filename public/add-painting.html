@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Add a Painting ~ Meghan Rud</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/form_style.css" />
+    <link rel="stylesheet" href="../css/forms.css" />
+  </head>
+  <body>
+    <!-- ===== Header ===== -->
+    <header class="site-header">
+      <div class="logo-badge" aria-hidden="true">MR</div>
+      <p class="wordmark">Meghan Rud <span>~ Painting</span></p>
+    </header>
+
+    <!-- ===== Navigation ===== -->
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="nav-list">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="gallery.html">Paintings for Sale</a></li>
+        <li><a href="form.html">Contact</a></li>
+        <li><a href="add-painting.html" class="current">Add a Painting</a></li>
+      </ul>
+    </nav>
+
+    <div class="container">
+      <h1>Add a Painting</h1>
+      <p class="intro">Enter a new painting for the gallery. Required fields are marked with *.</p>
+
+      <form id="paintingForm" novalidate>
+
+        <fieldset>
+          <legend>Painting Details</legend>
+
+          <div class="form-group">
+            <label for="title">Title *</label>
+            <input
+              type="text"
+              id="title"
+              name="title"
+              required
+              minlength="2"
+              maxlength="100"
+              aria-describedby="titleError"
+            />
+            <div id="titleError" class="error-message" role="alert"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="medium">Medium *</label>
+            <input
+              type="text"
+              id="medium"
+              name="medium"
+              required
+              maxlength="60"
+              pattern="[A-Za-z][A-Za-z ,\-]*"
+              placeholder="e.g., Oil on canvas"
+              aria-describedby="mediumHint mediumError"
+            />
+            <div id="mediumHint" class="hint-text">Letters, spaces, commas and hyphens only</div>
+            <div id="mediumError" class="error-message" role="alert"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="width">Width (inches)</label>
+            <input
+              type="number"
+              id="width"
+              name="width"
+              min="1"
+              max="200"
+              step="0.5"
+              aria-describedby="widthError"
+            />
+            <div id="widthError" class="error-message" role="alert"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="height">Height (inches)</label>
+            <input
+              type="number"
+              id="height"
+              name="height"
+              min="1"
+              max="200"
+              step="0.5"
+              aria-describedby="heightError"
+            />
+            <div id="heightError" class="error-message" role="alert"></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Price and Status</legend>
+
+          <div class="form-group">
+            <label for="price">Price (USD) *</label>
+            <input
+              type="number"
+              id="price"
+              name="price"
+              required
+              min="0"
+              step="0.01"
+              aria-describedby="priceError"
+            />
+            <div id="priceError" class="error-message" role="alert"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+              <option value="available">Available</option>
+              <option value="sold">Sold</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <div id="formError" class="form-error" role="alert" tabindex="-1"></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-submit">Add Painting</button>
+          <button type="reset" class="btn-reset">Clear Form</button>
+        </div>
+
+        <div id="successMessage" class="success-message" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+
+    <!-- ===== Footer ===== -->
+    <footer class="site-footer">
+      <p>&copy; 2026 Meghan Rud ~ Painting. Original artwork, made in Jacksonville, FL.</p>
+    </footer>
+
+    <script src="../js/add-painting.js" defer></script>
+  </body>
+</html>

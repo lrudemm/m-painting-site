@@ -1,0 +1,163 @@
+/* ============================
+   Gallery page
+   ============================ */
+.page-title {
+  text-align: center;
+  font-size: 2rem;
+  padding-top: var(--space-lg);
+}
+
+.gallery-status {
+  text-align: center;
+  color: #4b5450;
+  padding: var(--space-md) 0 0;
+}
+
+.gallery-status.is-error {
+  color: #8a2b2b;
+}
+
+#retry {
+  display: block;
+  margin: var(--space-sm) auto 0;
+  cursor: pointer;
+}
+
+/* Keep the button hidden when there is no error. */
+#retry[hidden] {
+  display: none;
+}
+
+.painting-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: var(--space-lg) var(--space-sm);
+}
+
+.painting-card {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-sm);
+}
+
+.painting-card h2 {
+  font-size: 1.2rem;
+  margin-bottom: var(--space-xs);
+}
+
+.painting-card p {
+  color: #4b5450;
+  margin: 0 0 var(--space-xs);
+}
+
+.painting-price {
+  font-weight: 600;
+  color: var(--pine-dark) !important;
+}
+
+.sold-badge {
+  display: inline-block;
+  background: var(--gold);
+  color: #fff;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+}
+
+/* ============================
+   Edit and delete
+   ============================ */
+#action-message {
+  text-align: center;
+  color: #234942;
+  font-weight: 500;
+}
+
+#action-message.is-error {
+  color: #8a2b2b;
+}
+
+.card-actions {
+  display: flex;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.card-button {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--pine);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--pine-dark);
+  cursor: pointer;
+}
+
+.card-button:hover {
+  background: var(--pine);
+  color: #fff;
+}
+
+.card-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.card-button-danger {
+  border-color: #8a2b2b;
+  color: #8a2b2b;
+}
+
+.card-button-danger:hover {
+  background: #8a2b2b;
+  color: #fff;
+}
+
+.card-button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.edit-form .edit-field {
+  margin-bottom: var(--space-xs);
+}
+
+.edit-form label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.edit-form input,
+.edit-form select {
+  width: 100%;
+  font: inherit;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.edit-error {
+  color: #8a2b2b;
+  font-weight: 500;
+  margin: var(--space-xs) 0 0;
+}
+
+/* ============================
+   Card preview image
+   ============================ */
+.painting-image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: var(--space-sm);
+}

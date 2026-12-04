@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paintings for Sale ~ Meghan Rud</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/gallery.css" />
+    <script src="../js/gallery.js" defer></script>
+  </head>
+  <body>
+    <!-- ===== Header ===== -->
+    <header class="site-header">
+      <div class="logo-badge" aria-hidden="true">MR</div>
+      <p class="wordmark">Meghan Rud <span>~ Painting</span></p>
+    </header>
+
+    <!-- ===== Navigation ===== -->
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="nav-list">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="gallery.html" class="current">Paintings for Sale</a></li>
+        <li><a href="index.html#sold">Sold</a></li>
+        <li><a href="index.html#blog">Blog</a></li>
+        <li><a href="form.html">Contact</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <h1 class="page-title">Paintings for sale</h1>
+
+      <!-- Loading, empty and error messages are written here by gallery.js -->
+      <p id="gallery-status" class="gallery-status" role="status" aria-live="polite" hidden></p>
+      <button id="retry" type="button" class="cta-button" hidden>Try again</button>
+
+      <!-- Results of Edit and Delete actions -->
+      <p id="action-message" class="gallery-status" role="status" aria-live="polite" hidden></p>
+
+      <!-- Painting cards are rendered here from /api/paintings -->
+      <ul id="paintings" class="painting-grid" aria-label="Paintings"></ul>
+    </main>
+
+    <!-- ===== Footer ===== -->
+    <footer class="site-footer">
+      <p>
+        &copy; 2026 Meghan Rud ~ Painting. Original artwork, made in
+        Jacksonville, FL.
+      </p>
+    </footer>
+  </body>
+</html>

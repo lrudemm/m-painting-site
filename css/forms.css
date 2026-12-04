@@ -1,0 +1,36 @@
+/* ============================
+   Shared form messages
+   ============================ */
+.form-error {
+  display: none;
+  color: #8a2b2b;
+  background-color: #f8e1e0;
+  border-radius: var(--radius);
+  padding: var(--space-xs) var(--space-sm);
+  margin-top: var(--space-sm);
+  font-weight: 500;
+}
+
+.form-error:not(:empty) {
+  display: block;
+}
+
+.form-error:focus {
+  outline: 2px solid #8a2b2b;
+  outline-offset: 2px;
+}
+
+/* ============================
+   Page padding for form pages
+   ============================ */
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-md);
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: var(--space-md) var(--space-sm);
+  }
+}

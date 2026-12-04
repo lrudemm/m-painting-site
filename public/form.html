@@ -6,6 +6,7 @@
     <title>Painting Inquiry & Commission Form</title>
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/form_style.css">
+    <link rel="stylesheet" href="../css/forms.css">
 </head>
 <body>
      <!-- ===== Header ===== -->
@@ -170,6 +171,9 @@
 
             </fieldset>
 
+            <!-- Form-level error (server or network problems) -->
+            <div id="formError" class="form-error" role="alert" tabindex="-1"></div>
+
             <!-- Form Actions -->
             <div class="form-actions">
                 <button type="submit" class="btn-submit">Send Inquiry</button>
@@ -188,6 +192,6 @@
   </footer>
 
 
-    <script src="validate.js"></script>
+    <script src="../js/validate.js"></script>
 </body>
 </html>

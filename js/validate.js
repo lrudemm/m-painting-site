@@ -5,6 +5,7 @@ const radioInputs = form.querySelectorAll('input[type="radio"]');
 const selectInputs = form.querySelectorAll('select');
 const textareas = form.querySelectorAll('textarea');
 const successMessage = document.getElementById('successMessage');
+const formError = document.getElementById('formError');
 
 // Validation rules and messages
 const validationRules = {
@@ -75,6 +76,9 @@ function validateField(field) {
         // Clear message when valid
         errorDiv.textContent = '';
     }
+
+    // Tell screen readers whether this field currently has a problem
+    field.setAttribute('aria-invalid', errorMessage ? 'true' : 'false');
 }
 
 /**
@@ -142,50 +146,96 @@ function attachValidationListeners() {
 }
 
 /**
+ * Build the JSON body for POST /api/inquiries.
+ * The inquiries table only stores name, email, message and painting_id, so the
+ * extra form answers are written at the top of the message text.
+ */
+function buildInquiryPayload() {
+    const inquiryType = document.querySelector('input[name="inquiryType"]:checked').value;
+    const details = [
+        `Inquiry type: ${inquiryType === 'commission' ? 'Commission a painting' : 'General question'}`,
+        `Phone: ${document.getElementById('phone').value.trim()}`,
+        `Preferred medium: ${document.getElementById('medium').selectedOptions[0].textContent}`,
+        `Estimated size: ${document.getElementById('estimatedSize').value.trim() || 'Not specified'}`
+    ].join('\n');
+
+    return {
+        name: document.getElementById('fullName').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        message: `${details}\n\n${document.getElementById('message').value.trim()}`
+    };
+}
+
+/**
+ * Clear every error message and invalid flag on the form
+ */
+function clearAllErrors() {
+    form.querySelectorAll('.error-message').forEach(div => { div.textContent = ''; });
+    form.querySelectorAll('[aria-invalid]').forEach(field => field.setAttribute('aria-invalid', 'false'));
+    formError.textContent = '';
+}
+
+/**
  * Handle form submission
  */
-form.addEventListener('submit', (e) => {
+form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
-    // Hide previous success message
+
+    // Hide previous messages
     successMessage.classList.remove('show');
     successMessage.textContent = '';
-    
-    // Validate all text/email/tel inputs
+    formError.textContent = '';
+
+    // Validate all fields
     textInputs.forEach(field => validateField(field));
-    
-    // Validate all select inputs
     selectInputs.forEach(field => validateField(field));
-    
-    // Validate all textareas
     textareas.forEach(field => validateField(field));
-    
-    // Validate radio groups
     validateRadioGroup('inquiryType');
-    
-    // Use checkValidity() to check overall form state
-    if (form.checkValidity() === false) {
-        // Form is invalid - focus first invalid field
+
+    if (!form.checkValidity()) {
+        // Focus the first invalid field so keyboard users land on the problem
         const firstInvalid = form.querySelector('input:invalid, select:invalid, textarea:invalid');
         if (firstInvalid) {
             firstInvalid.focus();
         }
-    } else {
-        // Form is valid - show success message
-        displaySuccessMessage();
-        
-        // In a real app, you would send data to server here
-        console.log('Form is valid! Inquiry would be sent to Meghan.');
-        console.log({
-            fullName: document.getElementById('fullName').value,
-            email: document.getElementById('email').value,
-            phone: document.getElementById('phone').value,
-            inquiryType: document.querySelector('input[name="inquiryType"]:checked').value,
-            medium: document.getElementById('medium').value,
-            estimatedSize: document.getElementById('estimatedSize').value || 'Not specified',
-            message: document.getElementById('message').value
-        });
+        return;
     }
+
+    const submitButton = form.querySelector('.btn-submit');
+    submitButton.disabled = true;
+    submitButton.textContent = 'Sending…';
+
+    try {
+        const response = await fetch('/api/inquiries', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buildInquiryPayload())
+        });
+        const data = await response.json().catch(() => ({}));
+
+        if (response.status === 201) {
+            displaySuccessMessage();
+            form.reset();
+            clearAllErrors();
+        } else if (response.status === 400) {
+            formError.textContent = `Please check the form: ${(data.details || []).join('. ')}`;
+            formError.focus();
+        } else {
+            throw new Error(`Request failed with status ${response.status}`);
+        }
+    } catch (error) {
+        console.error(error);
+        formError.textContent = 'Your inquiry could not be sent. Please check your connection and try again.';
+        formError.focus();
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Send Inquiry';
+    }
+});
+
+// "Clear Form" resets the fields, so the error messages should go too.
+form.addEventListener('reset', () => {
+    setTimeout(clearAllErrors, 0);
 });
 
 /**
