@@ -63,7 +63,7 @@ function validatePainting(body) {
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const SESSION_COOKIE = 'admin_session';
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
-const sessions = new Map(); // token -> expiry time in ms
+const sessions = new Map(); // session token -> { expires, csrfToken }
 
 if (ADMIN_PASSWORD === '') {
   console.warn('ADMIN_PASSWORD is not set. Admin login is disabled, so add, edit and delete are refused.');
@@ -86,14 +86,16 @@ function readCookie(req, name) {
   return null;
 }
 
-function isAdmin(req) {
+// Returns the signed-in session for this request, or null if there is none or it has expired.
+function currentSession(req) {
   const token = readCookie(req, SESSION_COOKIE);
-  if (!token || !sessions.has(token)) return false;
-  if (Date.now() > sessions.get(token)) {
+  if (!token || !sessions.has(token)) return null;
+  const session = sessions.get(token);
+  if (Date.now() > session.expires) {
     sessions.delete(token);
-    return false;
+    return null;
   }
-  return true;
+  return session;
 }
 
 // Cookie flags: HttpOnly keeps scripts from reading it, SameSite=Strict blocks cross-site requests,
@@ -107,10 +109,25 @@ function cookieOptions() {
   };
 }
 
+// Compares two strings in constant time. Returns false if either is missing or the lengths differ.
+function tokensMatch(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
 // Guard for every route that changes a painting. Runs before the route's validation.
+// 1. The visitor must be signed in, or the request gets 401.
+// 2. The request must send the session's CSRF token in the X-CSRF-Token header, or it gets 403.
+//    A page on another site cannot read that token, so it cannot send the header.
 function requireAdmin(req, res, next) {
-  if (!isAdmin(req)) {
+  const session = currentSession(req);
+  if (!session) {
     return res.status(401).json({ error: 'Admin login required' });
+  }
+  if (!tokensMatch(req.get('X-CSRF-Token'), session.csrfToken)) {
+    return res.status(403).json({ error: 'Invalid or missing CSRF token' });
   }
   next();
 }
@@ -121,9 +138,10 @@ app.post('/api/admin/login', (req, res) => {
     return res.status(401).json({ error: 'Incorrect password' });
   }
   const token = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, Date.now() + SESSION_TTL_MS);
+  const csrfToken = crypto.randomBytes(32).toString('hex');
+  sessions.set(token, { expires: Date.now() + SESSION_TTL_MS, csrfToken });
   res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_TTL_MS });
-  res.status(200).json({ admin: true });
+  res.status(200).json({ admin: true, csrfToken });
 });
 
 app.post('/api/admin/logout', (req, res) => {
@@ -133,9 +151,13 @@ app.post('/api/admin/logout', (req, res) => {
   res.status(204).end();
 });
 
-// Lets the front end show or hide the edit, delete and add controls.
+// Lets the front end show or hide the admin controls. A signed-in visitor also gets the CSRF token.
 app.get('/api/admin/session', (req, res) => {
-  res.status(200).json({ admin: isAdmin(req) });
+  const session = currentSession(req);
+  if (!session) {
+    return res.status(200).json({ admin: false });
+  }
+  res.status(200).json({ admin: true, csrfToken: session.csrfToken });
 });
 
 // ---------- Endpoints ----------

@@ -107,7 +107,7 @@ form.addEventListener('submit', async (e) => {
   try {
     const response = await fetch('/api/paintings', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
       body: JSON.stringify(payload),
     });
     const data = await response.json().catch(() => ({}));
@@ -138,12 +138,18 @@ form.addEventListener('reset', () => {
 });
 
 
+// Sent with the add request. Set when the page checks the session.
+let csrfToken = '';
+
 // Only the signed-in admin can add paintings. Anyone else sees a note instead of the form.
 async function checkAdminForAddPage() {
   try {
     const response = await fetch('/api/admin/session');
     const data = await response.json();
-    if (data.admin === true) return;
+    if (data.admin === true) {
+      csrfToken = data.csrfToken || '';
+      return;
+    }
   } catch (error) {
     console.error(error);
   }

@@ -179,7 +179,7 @@ function openEditor(card, id) {
     try {
       const response = await fetch(`/api/paintings/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
         body: JSON.stringify({
           title: title.value.trim(),
           medium: medium.value.trim(),
@@ -223,7 +223,7 @@ async function deletePainting(card, id) {
   if (!confirm(`Delete "${painting.title}"? This cannot be undone.`)) return;
 
   try {
-    const response = await fetch(`/api/paintings/${id}`, { method: 'DELETE' });
+    const response = await fetch(`/api/paintings/${id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } });
 
     if (response.status === 204 || response.status === 404) {
       paintingsById.delete(id);
@@ -270,12 +270,16 @@ async function loadPaintings() {
 
 // ---------- Edit and Delete visibility ----------
 
+// Sent with every change request. Set when the page checks the session.
+let csrfToken = '';
+
 // Shows Edit and Delete only when the visitor is signed in on the admin page.
 async function checkSession() {
   try {
     const response = await fetch('/api/admin/session');
     const data = await response.json();
     document.body.classList.toggle('is-admin', data.admin === true);
+    csrfToken = data.csrfToken || '';
   } catch (error) {
     console.error(error);
     document.body.classList.remove('is-admin');
