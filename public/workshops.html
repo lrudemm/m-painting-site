@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plein Air Painting Workshop at the Eiffel Tower ~ Meghan Rud</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/gallery.css" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="../css/workshops.css" />
+    <script src="/vendor/leaflet/leaflet.js" defer></script>
+    <script src="../js/workshops.js" defer></script>
+  </head>
+  <body>
+    <!-- ===== Header ===== -->
+    <header class="site-header">
+      <div class="logo-badge" aria-hidden="true">MR</div>
+      <p class="wordmark">Meghan Rud <span>~ Painting</span></p>
+    </header>
+
+    <!-- ===== Navigation ===== -->
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="nav-list">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="gallery.html">Paintings for Sale</a></li>
+        <li><a href="index.html#sold">Sold</a></li>
+        <li><a href="index.html#blog">Blog</a></li>
+        <li><a href="workshops.html" class="current">Workshops</a></li>
+        <li><a href="form.html">Contact</a></li>
+      </ul>
+    </nav>
+
+    <main class="workshop">
+      <h1 class="page-title">Plein Air Painting Workshop at the Eiffel Tower</h1>
+
+      <p class="demo-note">
+        <strong>Sample page for a class project.</strong>
+        This workshop is a demonstration. It is not currently offered.
+      </p>
+
+      <section aria-labelledby="dates-heading">
+        <h2 id="dates-heading">Dates</h2>
+        <ul class="workshop-dates">
+          <li>Saturday, April 17, 2027, 9:00 AM to 1:00 PM</li>
+          <li>Saturday, April 24, 2027, 9:00 AM to 1:00 PM</li>
+        </ul>
+        <p>Limited to 6 painters per session.</p>
+        <p class="workshop-price"><strong>Price:</strong> $185 per person, sample price. Includes easel and paints for beginners.</p>
+      </section>
+
+      <section aria-labelledby="about-heading">
+        <h2 id="about-heading">About the workshop</h2>
+        <p>
+          Plein air means painting outdoors, directly from the scene in front of you.
+          In this half-day workshop, we set up our easels on the Champ de Mars and paint
+          the Eiffel Tower as the light changes across the morning.
+        </p>
+        <p>
+          Meghan will guide you through quick value studies, blocking in large shapes first,
+          and keeping a painting fresh when the light moves. Each session ends with a
+          group critique.
+        </p>
+      </section>
+
+      <section aria-labelledby="bring-heading">
+        <h2 id="bring-heading">What to bring</h2>
+        <ul class="workshop-bring">
+          <li>A sketchbook and pencil for quick studies</li>
+          <li>A light folding stool and a hat or sunscreen</li>
+          <li>Any brushes you already own. Easels and paints are provided for beginners.</li>
+        </ul>
+      </section>
+
+      <figure class="workshop-figure">
+        <img src="../media/Artwork.png" alt="Sample image of a finished painting by Meghan Rud" />
+        <figcaption>Sample image of a finished painting.</figcaption>
+      </figure>
+
+      <section aria-labelledby="meet-heading">
+        <h2 id="meet-heading">Meeting point</h2>
+        <p>Meet at the south pillar of the Eiffel Tower.</p>
+        <address class="workshop-address">
+          Champ de Mars, 5 Avenue Anatole France<br />
+          75007 Paris, France
+        </address>
+        <p>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Eiffel+Tower+Champ+de+Mars+5+Avenue+Anatole+France+75007+Paris" target="_blank" rel="noopener" class="card-button">Get directions in Google Maps</a>
+          (opens in a new tab). Coordinates for other maps apps: 48.8584, 2.2945.
+        </p>
+
+        <!-- The map is drawn here by workshops.js -->
+        <div id="workshop-map" class="workshop-map" role="region" aria-label="Map of the meeting point at the south pillar of the Eiffel Tower"></div>
+        <button id="recenter-map" type="button" class="card-button" hidden>Back to the meeting point</button>
+        <p id="map-message" class="gallery-status" role="status" hidden></p>
+      </section>
+    </main>
+
+    <!-- ===== Footer ===== -->
+    <footer class="site-footer">
+      <p>&copy; 2026 Meghan Rud ~ Painting. Original artwork, made in Jacksonville, FL.</p>
+    </footer>
+  </body>
+</html>

@@ -17,6 +17,8 @@ app.use(express.static(path.join(projectRoot, 'public')));
 app.use('/css', express.static(path.join(projectRoot, 'css')));
 app.use('/js', express.static(path.join(projectRoot, 'js')));
 app.use('/media', express.static(path.join(projectRoot, 'media')));
+// Leaflet map library, installed with npm and pinned in package.json.
+app.use('/vendor/leaflet', express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), 'node_modules', 'leaflet', 'dist')));
 
 const STATUSES = ['available', 'sold'];
 

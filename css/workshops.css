@@ -1,0 +1,41 @@
+/* Workshop page. Media scales down to fit a phone screen. */
+[hidden] { display: none !important; }
+.workshop { max-width: 900px; margin: 0 auto; padding: 1rem; }
+.workshop-figure { margin: 1.5rem 0; }
+.workshop-figure img { display: block; max-width: 100%; height: auto; }
+.workshop-figure figcaption { font-size: 0.9rem; color: #555; margin-top: 0.4rem; }
+.demo-note { background: #fff8e1; border-left: 4px solid #c9a227; padding: 0.6rem 0.8rem; }
+.workshop-map { width: 100%; max-width: 100%; height: 360px; border-radius: 6px; }
+@media (max-width: 600px) {
+  .workshop-map { height: 260px; }
+}
+.workshop-dates { padding-left: 1.2rem; }
+.workshop-price { margin-top: 0.5rem; }
+.workshop-address { font-style: normal; margin: 0.5rem 0; }
+
+/* Spacing and buttons for the workshop page. Buttons match the site's own button style. */
+.workshop section { margin-bottom: 1.75rem; }
+.workshop h2 { margin: 0 0 0.5rem; }
+.workshop p,
+.workshop ul { line-height: 1.6; margin: 0 0 0.75rem; }
+.workshop ul { padding-left: 1.2rem; }
+.workshop .workshop-dates li,
+.workshop .workshop-bring li { margin-bottom: 0.35rem; }
+.workshop .card-button,
+.workshop a.card-button {
+  display: inline-block;
+  padding: 0.6rem 1.2rem;
+  margin: 0.5rem 0.75rem 0.5rem 0;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  color: #0a6f93; /* a darker shade of the site blue (#0c97c5), readable on white */
+  background: #fff;
+  border: 1px solid #0a6f93;
+  border-radius: var(--radius);
+}
+.workshop .card-button:hover { background: var(--stone); }
+.workshop .card-button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.workshop .workshop-map { margin-top: 0.25rem; }
