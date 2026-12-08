@@ -28,6 +28,9 @@
     <div class="container">
       <h1>Add a Painting</h1>
       <p class="intro">Enter a new painting for the gallery. Required fields are marked with *.</p>
+      <p id="adminNotice" class="form-error" role="alert" hidden>
+        Only the admin can add paintings. Please <a href="admin.html">sign in on the admin page</a> first.
+      </p>
 
       <form id="paintingForm" novalidate>
 

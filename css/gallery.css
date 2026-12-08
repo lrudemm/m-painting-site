@@ -161,3 +161,13 @@
   border-radius: var(--radius);
   margin-bottom: var(--space-sm);
 }
+
+
+/* Admin sign-in. The [hidden] rule keeps the attribute working with these display rules. */
+[hidden] { display: none !important; }
+.admin-bar { margin: 1rem 0; }
+.admin-login,
+.admin-status { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.admin-error { color: #a12b2b; width: 100%; margin: 0; }
+/* Visitors who are not signed in do not see Edit or Delete. */
+body:not(.is-admin) .card-actions { display: none; }

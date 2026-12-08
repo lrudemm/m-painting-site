@@ -136,3 +136,19 @@ form.addEventListener('submit', async (e) => {
 form.addEventListener('reset', () => {
   setTimeout(clearAllErrors, 0);
 });
+
+
+// Only the signed-in admin can add paintings. Anyone else sees a note instead of the form.
+async function checkAdminForAddPage() {
+  try {
+    const response = await fetch('/api/admin/session');
+    const data = await response.json();
+    if (data.admin === true) return;
+  } catch (error) {
+    console.error(error);
+  }
+  form.hidden = true;
+  document.getElementById('adminNotice').hidden = false;
+}
+
+checkAdminForAddPage();

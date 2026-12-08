@@ -1,4 +1,5 @@
 import express from 'express';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import db from './db.js';
@@ -55,6 +56,88 @@ function validatePainting(body) {
   return errors;
 }
 
+// ---------- Admin login ----------
+
+// The admin password comes from the environment, never from the code.
+// If it is missing, login always fails, so add, edit and delete stay locked.
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const SESSION_COOKIE = 'admin_session';
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
+const sessions = new Map(); // token -> expiry time in ms
+
+if (ADMIN_PASSWORD === '') {
+  console.warn('ADMIN_PASSWORD is not set. Admin login is disabled, so add, edit and delete are refused.');
+}
+
+// Compares fixed-length SHA-256 digests in constant time, so timing does not reveal the password.
+function passwordMatches(candidate) {
+  if (ADMIN_PASSWORD === '' || typeof candidate !== 'string') return false;
+  const a = crypto.createHash('sha256').update(candidate).digest();
+  const b = crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+// Reads one cookie from the Cookie header. Returns null if it is absent.
+function readCookie(req, name) {
+  for (const part of (req.headers.cookie || '').split(';')) {
+    const [key, ...rest] = part.trim().split('=');
+    if (key === name) return decodeURIComponent(rest.join('='));
+  }
+  return null;
+}
+
+function isAdmin(req) {
+  const token = readCookie(req, SESSION_COOKIE);
+  if (!token || !sessions.has(token)) return false;
+  if (Date.now() > sessions.get(token)) {
+    sessions.delete(token);
+    return false;
+  }
+  return true;
+}
+
+// Cookie flags: HttpOnly keeps scripts from reading it, SameSite=Strict blocks cross-site requests,
+// and Secure is only on in production so local HTTP testing still works.
+function cookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+  };
+}
+
+// Guard for every route that changes a painting. Runs before the route's validation.
+function requireAdmin(req, res, next) {
+  if (!isAdmin(req)) {
+    return res.status(401).json({ error: 'Admin login required' });
+  }
+  next();
+}
+
+app.post('/api/admin/login', (req, res) => {
+  const password = req.body ? req.body.password : undefined;
+  if (!passwordMatches(password)) {
+    return res.status(401).json({ error: 'Incorrect password' });
+  }
+  const token = crypto.randomBytes(32).toString('hex');
+  sessions.set(token, Date.now() + SESSION_TTL_MS);
+  res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_TTL_MS });
+  res.status(200).json({ admin: true });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+  const token = readCookie(req, SESSION_COOKIE);
+  if (token) sessions.delete(token);
+  res.clearCookie(SESSION_COOKIE, cookieOptions());
+  res.status(204).end();
+});
+
+// Lets the front end show or hide the edit, delete and add controls.
+app.get('/api/admin/session', (req, res) => {
+  res.status(200).json({ admin: isAdmin(req) });
+});
+
 // ---------- Endpoints ----------
 
 // List all paintings, optionally filtered by ?q= (matches title or medium)
@@ -91,7 +174,7 @@ app.get('/api/paintings/:id', (req, res) => {
 });
 
 // Create a painting
-app.post('/api/paintings', (req, res) => {
+app.post('/api/paintings', requireAdmin, (req, res) => {
   const errors = validatePainting(req.body);
   if (errors.length > 0) {
     return res.status(400).json({ error: 'Invalid painting data', details: errors });
@@ -109,7 +192,7 @@ app.post('/api/paintings', (req, res) => {
 });
 
 // Update (replace) a painting
-app.put('/api/paintings/:id', (req, res) => {
+app.put('/api/paintings/:id', requireAdmin, (req, res) => {
   const id = parseId(req.params.id);
   const existing = id === null
     ? undefined
@@ -135,7 +218,7 @@ app.put('/api/paintings/:id', (req, res) => {
 });
 
 // Delete a painting
-app.delete('/api/paintings/:id', (req, res) => {
+app.delete('/api/paintings/:id', requireAdmin, (req, res) => {
   const id = parseId(req.params.id);
   if (id === null) {
     return res.status(404).json({ error: 'Painting not found' });

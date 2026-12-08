@@ -34,3 +34,8 @@
     padding: var(--space-md) var(--space-sm);
   }
 }
+
+/* A hidden message stays hidden even when it has text. Keep this rule last. */
+.form-error[hidden] {
+  display: none;
+}

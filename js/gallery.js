@@ -268,5 +268,20 @@ async function loadPaintings() {
   }
 }
 
+// ---------- Edit and Delete visibility ----------
+
+// Shows Edit and Delete only when the visitor is signed in on the admin page.
+async function checkSession() {
+  try {
+    const response = await fetch('/api/admin/session');
+    const data = await response.json();
+    document.body.classList.toggle('is-admin', data.admin === true);
+  } catch (error) {
+    console.error(error);
+    document.body.classList.remove('is-admin');
+  }
+}
+
 retryButton.addEventListener('click', loadPaintings);
+checkSession();
 loadPaintings();

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Admin ~ Meghan Rud</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/gallery.css" />
+    <script src="../js/admin.js" defer></script>
+  </head>
+  <body>
+    <!-- ===== Header ===== -->
+    <header class="site-header">
+      <div class="logo-badge" aria-hidden="true">MR</div>
+      <p class="wordmark">Meghan Rud <span>~ Painting</span></p>
+    </header>
+
+    <main>
+      <h1 class="page-title">Admin sign in</h1>
+
+      <section class="admin-bar" aria-label="Admin sign in">
+        <form id="loginForm" class="admin-login" hidden>
+          <label for="adminPassword">Admin password</label>
+          <input type="password" id="adminPassword" name="password" autocomplete="current-password" required />
+          <button type="submit" class="card-button">Sign in</button>
+          <p id="loginError" class="admin-error" role="alert" hidden></p>
+        </form>
+
+        <div id="adminSignedIn" class="admin-status" hidden>
+          <span>Signed in as admin.</span>
+          <button id="logoutButton" type="button" class="card-button">Sign out</button>
+        </div>
+      </section>
+
+      <p><a href="gallery.html" target="_blank" rel="noopener">Go to Paintings for Sale</a> &middot; <a href="add-painting.html" target="_blank" rel="noopener">Add a Painting</a></p>
+    </main>
+
+    <!-- ===== Footer ===== -->
+    <footer class="site-footer">
+      <p>&copy; 2026 Meghan Rud ~ Painting.</p>
+    </footer>
+  </body>
+</html>
