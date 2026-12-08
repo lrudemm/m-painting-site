@@ -1,1 +1,4 @@
 .DS_Store
+
+# Local environment settings (secrets). Never commit.
+.env
