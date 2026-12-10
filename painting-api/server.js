@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import db from './db.js';
+import { validatePainting, validateInquiry } from './src/validators.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -20,42 +21,12 @@ app.use('/media', express.static(path.join(projectRoot, 'media')));
 // Leaflet map library, installed with npm and pinned in package.json.
 app.use('/vendor/leaflet', express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), 'node_modules', 'leaflet', 'dist')));
 
-const STATUSES = ['available', 'sold'];
-
 // ---------- Helpers ----------
 
 // Returns a positive integer id from the URL, or null if it isn't one.
 function parseId(raw) {
   const id = Number(raw);
   return Number.isInteger(id) && id > 0 ? id : null;
-}
-
-// Validates a painting payload. Returns an array of problems (empty = valid).
-function validatePainting(body) {
-  const errors = [];
-
-  if (typeof body.title !== 'string' || body.title.trim() === '') {
-    errors.push('title is required and must be a non-empty string');
-  }
-  if (typeof body.medium !== 'string' || body.medium.trim() === '') {
-    errors.push('medium is required and must be a non-empty string');
-  }
-  if (typeof body.price !== 'number' || !Number.isFinite(body.price) || body.price < 0) {
-    errors.push('price is required and must be a number of 0 or more');
-  }
-  if (body.width_in !== undefined && body.width_in !== null &&
-      (typeof body.width_in !== 'number' || body.width_in <= 0)) {
-    errors.push('width_in, if given, must be a positive number');
-  }
-  if (body.height_in !== undefined && body.height_in !== null &&
-      (typeof body.height_in !== 'number' || body.height_in <= 0)) {
-    errors.push('height_in, if given, must be a positive number');
-  }
-  if (body.status !== undefined && !STATUSES.includes(body.status)) {
-    errors.push(`status, if given, must be one of: ${STATUSES.join(', ')}`);
-  }
-
-  return errors;
 }
 
 // ---------- Admin login ----------
@@ -256,30 +227,6 @@ app.delete('/api/paintings/:id', requireAdmin, (req, res) => {
 });
 
 // ---------- Inquiries ----------
-
-// Basic email shape check. The server should not trust the browser's validation alone.
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-// Validates an inquiry payload. Returns an array of problems (empty = valid).
-function validateInquiry(body) {
-  const errors = [];
-
-  if (typeof body.name !== 'string' || body.name.trim() === '') {
-    errors.push('name is required and must be a non-empty string');
-  }
-  if (typeof body.email !== 'string' || !EMAIL_PATTERN.test(body.email.trim())) {
-    errors.push('email is required and must be a valid email address');
-  }
-  if (typeof body.message !== 'string' || body.message.trim() === '') {
-    errors.push('message is required and must be a non-empty string');
-  }
-  if (body.painting_id !== undefined && body.painting_id !== null &&
-      (typeof body.painting_id !== 'number' || !Number.isInteger(body.painting_id) || body.painting_id <= 0)) {
-    errors.push('painting_id, if given, must be a positive whole number');
-  }
-
-  return errors;
-}
 
 // List all inquiries, newest first
 app.get('/api/inquiries', (req, res) => {

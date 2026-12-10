@@ -7,12 +7,21 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "test": "jest",
+    "test:e2e": "playwright test"
   },
   "license": "MIT",
   "dependencies": {
     "better-sqlite3": "^13.0.3",
     "express": "^5.3.0",
     "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.5",
+    "@babel/preset-env": "^8.1.5",
+    "@playwright/test": "^1.65.2",
+    "babel-jest": "^30.5.2",
+    "jest": "^29.7.0"
   }
 }
