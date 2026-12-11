@@ -6,7 +6,8 @@ import path from 'node:path';
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 // Opens (or creates) the SQLite database file in the project folder.
-const db = new Database(path.join(here, 'paintings.db'));
+// DB_PATH lets tests use a temporary file. Normally the database sits in the project folder.
+const db = new Database(process.env.DB_PATH || path.join(here, 'paintings.db'));
 
 db.pragma('journal_mode = WAL');
 // SQLite ignores foreign keys unless this is switched on for each connection.
