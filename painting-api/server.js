@@ -1,3 +1,4 @@
+import 'dotenv/config'; // Loads a local .env file into process.env, if one exists.
 import express from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
