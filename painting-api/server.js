@@ -1,5 +1,6 @@
 import 'dotenv/config'; // Loads a local .env file into process.env, if one exists.
 import express from 'express';
+import session from 'express-session';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,27 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+
+// Session secret: always set SESSION_SECRET in production. Locally, a random one is made per start.
+const SESSION_SECRET = process.env.SESSION_SECRET ||
+  (process.env.NODE_ENV === 'production' ? '' : crypto.randomBytes(32).toString('hex'));
+if (SESSION_SECRET === '') {
+  throw new Error('SESSION_SECRET must be set when NODE_ENV is production.');
+}
+
+// Customer sessions. The browser holds only a random ID in an HttpOnly cookie; the data stays on the server.
+app.use(session({
+  name: 'customer_session',
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 8 * 60 * 60 * 1000, // 8 hours
+  },
+}));
 
 // Static front end. The HTML pages live in ../public and link to ../css, ../js and ../media,
 // so those folders are mounted at the same relative URLs. The API source, the database
@@ -321,7 +343,31 @@ app.post('/api/users/login', async (req, res) => {
     return res.status(401).json({ error: 'Email or password is incorrect' });
   }
 
-  res.status(200).json({ id: user.id, name: user.name, email: user.email, role: user.role });
+  req.session.regenerate((err) => {
+    if (err) return res.status(500).json({ error: 'Could not start a session' });
+    req.session.userId = user.id;
+    res.status(200).json({ id: user.id, name: user.name, email: user.email, role: user.role });
+  });
+});
+
+// Ends the customer's session on the server and clears the cookie.
+app.post('/api/users/logout', (req, res) => {
+  req.session.destroy((err) => {
+    res.clearCookie('customer_session', { path: '/' });
+    if (err) return res.status(500).json({ error: 'Could not log out' });
+    res.status(200).json({ ok: true });
+  });
+});
+
+// Returns the signed-in customer, or 401 if nobody is logged in.
+app.get('/api/users/me', (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ error: 'Not logged in' });
+  const user = db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(req.session.userId);
+  if (!user) {
+    req.session.destroy(() => {});
+    return res.status(401).json({ error: 'Not logged in' });
+  }
+  res.status(200).json(user);
 });
 
 app.use((req, res) => {
