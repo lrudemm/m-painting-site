@@ -144,6 +144,20 @@ describe('sign-in and access rules', () => {
     expect(after.status).toBe(401);
   });
 
+  test('the contact form needs its CSRF token to send an inquiry (403 without, 201 with)', async () => {
+    const inquiry = { name: 'Visitor', email: 'visitor@test.local', message: 'Please paint a harbor.' };
+    const without = await call('POST', '/api/inquiries', { body: inquiry });
+    expect(without.status).toBe(403);
+
+    const token = await call('GET', '/api/csrf');
+    const withToken = await call('POST', '/api/inquiries', {
+      body: inquiry,
+      cookie: token.cookie,
+      csrf: token.data.csrfToken,
+    });
+    expect(withToken.status).toBe(201);
+  });
+
   test('a customer sees only their own purchases', async () => {
     const painting = await call('POST', '/api/paintings', {
       body: { title: 'Sunrise Study', medium: 'Watercolor', price: 300 },

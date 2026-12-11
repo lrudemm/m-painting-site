@@ -260,8 +260,14 @@ app.get('/api/inquiries/:id', (req, res) => {
   res.status(200).json(row);
 });
 
-// Create an inquiry (from the contact form)
-app.post('/api/inquiries', (req, res) => {
+// Gives a visitor the CSRF token for their session. The contact form fetches it before sending an inquiry.
+app.get('/api/csrf', (req, res) => {
+  if (!req.session.csrfToken) req.session.csrfToken = newCsrfToken();
+  res.status(200).json({ csrfToken: req.session.csrfToken });
+});
+
+// Create an inquiry (from the contact form). The CSRF token stops other websites from sending inquiries for a visitor.
+app.post('/api/inquiries', requireCsrf, (req, res) => {
   const errors = validateInquiry(req.body);
   if (errors.length > 0) {
     return res.status(400).json({ error: 'Invalid inquiry data', details: errors });

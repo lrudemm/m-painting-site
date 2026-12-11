@@ -206,9 +206,13 @@ form.addEventListener('submit', async (e) => {
     submitButton.textContent = 'Sending…';
 
     try {
+        // Get the CSRF token for this visit, then send it with the inquiry.
+        const tokenResponse = await fetch('/api/csrf');
+        const { csrfToken } = await tokenResponse.json();
+
         const response = await fetch('/api/inquiries', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
             body: JSON.stringify(buildInquiryPayload())
         });
         const data = await response.json().catch(() => ({}));
