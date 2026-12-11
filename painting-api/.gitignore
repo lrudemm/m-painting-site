@@ -3,3 +3,6 @@ node_modules/
 *.db-journal
 *.db-wal
 *.db-shm
+# Playwright output (created when tests run)
+test-results/
+playwright-report/
