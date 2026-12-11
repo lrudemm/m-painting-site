@@ -14,6 +14,13 @@ const logoutButton = document.querySelector('#logoutButton');
 // The CSRF token proves the request came from this page. The server sends it after sign-in.
 let csrfToken = '';
 
+// Gets a fresh CSRF token for this visit. Sign-in and registration require it too.
+async function fetchCsrf() {
+  const response = await fetch('/api/csrf');
+  const data = await response.json();
+  return data.csrfToken;
+}
+
 // Shows the welcome area for a signed-in customer, or the sign-in and register forms otherwise.
 // Names are set with textContent, so anything typed in a name is shown as plain text.
 function showCustomer(user) {
@@ -46,9 +53,10 @@ async function checkSession() {
 }
 
 async function signIn(email, password) {
+  const token = await fetchCsrf();
   const response = await fetch('/api/users/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
     body: JSON.stringify({ email, password }),
   });
   return response;
@@ -61,9 +69,10 @@ registerForm.addEventListener('submit', async (event) => {
   const email = document.querySelector('#registerEmail').value;
   const password = document.querySelector('#registerPassword').value;
   try {
+    const token = await fetchCsrf();
     const response = await fetch('/api/users/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
       body: JSON.stringify({ name, email, password }),
     });
     if (!response.ok) {

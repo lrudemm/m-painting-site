@@ -117,7 +117,7 @@ function requireAdmin(req, res, next) {
 // ---------- Admin sign-in ----------
 
 // Signs in the admin account with its email and password. Starts a fresh session.
-app.post('/api/admin/login', async (req, res) => {
+app.post('/api/admin/login', requireCsrf, async (req, res) => {
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = typeof req.body.password === 'string' ? req.body.password : '';
 
@@ -300,7 +300,7 @@ app.post('/api/inquiries', requireCsrf, (req, res) => {
 // ---------- Customer accounts ----------
 
 // Register a new customer account. Passwords are hashed before they are stored.
-app.post('/api/users/register', async (req, res) => {
+app.post('/api/users/register', requireCsrf, async (req, res) => {
   const errors = validateRegistration(req.body);
   if (errors.length > 0) {
     return res.status(400).json({ error: 'Invalid registration data', details: errors });
@@ -324,7 +324,7 @@ app.post('/api/users/register', async (req, res) => {
 
 // Check a customer's email and password. Sessions are added in a later step.
 // The error message is the same whether the email or the password is wrong, so attackers can't tell which.
-app.post('/api/users/login', async (req, res) => {
+app.post('/api/users/login', requireCsrf, async (req, res) => {
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = typeof req.body.password === 'string' ? req.body.password : '';
 

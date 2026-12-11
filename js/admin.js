@@ -32,9 +32,11 @@ loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   loginError.hidden = true;
   try {
+    const tokenResponse = await fetch('/api/csrf');
+    const { csrfToken: loginToken } = await tokenResponse.json();
     const response = await fetch('/api/admin/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': loginToken },
       body: JSON.stringify({ email: emailInput.value, password: passwordInput.value }),
     });
     if (response.ok) {

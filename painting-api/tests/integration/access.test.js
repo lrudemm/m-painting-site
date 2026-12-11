@@ -28,6 +28,12 @@ async function call(method, url, { body, cookie, csrf } = {}) {
   return { status: res.status, data, cookie: setCookie ? setCookie.split(';')[0] : cookie };
 }
 
+// Gets a CSRF token first, then sends a sign-in or registration request with it.
+async function postWithToken(url, body) {
+  const token = await call('GET', '/api/csrf');
+  return call('POST', url, { body, cookie: token.cookie, csrf: token.data.csrfToken });
+}
+
 // Waits until the server answers, or gives up after 20 seconds.
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
@@ -73,12 +79,12 @@ describe('sign-in and access rules', () => {
   let customerId;
 
   beforeAll(async () => {
-    const admin = await call('POST', '/api/admin/login', { body: ADMIN });
+    const admin = await postWithToken('/api/admin/login', ADMIN);
     adminCookie = admin.cookie;
     adminCsrf = admin.data.csrfToken;
 
-    await call('POST', '/api/users/register', { body: CUSTOMER });
-    const login = await call('POST', '/api/users/login', { body: CUSTOMER });
+    await postWithToken('/api/users/register', CUSTOMER);
+    const login = await postWithToken('/api/users/login', CUSTOMER);
     customerCookie = login.cookie;
     customerCsrf = login.data.csrfToken;
     customerId = login.data.id;
@@ -113,27 +119,30 @@ describe('sign-in and access rules', () => {
     expect(withToken.status).toBe(201);
   });
 
+  test('sign-in and registration need the CSRF token (403 without)', async () => {
+    const without = await call('POST', '/api/users/login', { body: CUSTOMER });
+    expect(without.status).toBe(403);
+    const registerWithout = await call('POST', '/api/users/register', { body: OTHER });
+    expect(registerWithout.status).toBe(403);
+  });
+
   test('registration refuses an email that already has an account (409)', async () => {
-    const res = await call('POST', '/api/users/register', { body: CUSTOMER });
+    const res = await postWithToken('/api/users/register', CUSTOMER);
     expect(res.status).toBe(409);
   });
 
   test('login refuses a wrong password with the same message as an unknown email (401)', async () => {
-    const wrong = await call('POST', '/api/users/login', {
-      body: { email: CUSTOMER.email, password: 'wrong-password' },
-    });
-    const unknown = await call('POST', '/api/users/login', {
-      body: { email: 'nobody@test.local', password: 'wrong-password' },
-    });
+    const wrong = await postWithToken('/api/users/login', { email: CUSTOMER.email, password: 'wrong-password' });
+    const unknown = await postWithToken('/api/users/login', { email: 'nobody@test.local', password: 'wrong-password' });
     expect(wrong.status).toBe(401);
     expect(unknown.status).toBe(401);
     expect(wrong.data).toEqual(unknown.data);
   });
 
   test('logout ends the session, so the same cookie no longer signs the customer in', async () => {
-    const other = await call('POST', '/api/users/register', { body: OTHER });
+    const other = await postWithToken('/api/users/register', OTHER);
     expect(other.status).toBe(201);
-    const login = await call('POST', '/api/users/login', { body: OTHER });
+    const login = await postWithToken('/api/users/login', OTHER);
     const logout = await call('POST', '/api/users/logout', {
       cookie: login.cookie,
       csrf: login.data.csrfToken,
@@ -174,7 +183,7 @@ describe('sign-in and access rules', () => {
     const mine = await call('GET', '/api/users/me/purchases', { cookie: customerCookie });
     expect(mine.data.map((p) => p.title)).toEqual(['Sunrise Study']);
 
-    const otherLogin = await call('POST', '/api/users/login', { body: OTHER });
+    const otherLogin = await postWithToken('/api/users/login', OTHER);
     const theirs = await call('GET', '/api/users/me/purchases', { cookie: otherLogin.cookie });
     expect(theirs.data).toEqual([]);
   });
