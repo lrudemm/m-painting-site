@@ -55,3 +55,23 @@ export function validateInquiry(body) {
 
   return errors;
 }
+
+// Minimum length for a customer password. Long passwords are safer, so 8 is a floor, not a target.
+export const MIN_PASSWORD_LENGTH = 8;
+
+// Validates a registration payload. Returns an array of problems (empty = valid).
+export function validateRegistration(body) {
+  const errors = [];
+
+  if (typeof body.name !== 'string' || body.name.trim() === '') {
+    errors.push('name is required and must be a non-empty string');
+  }
+  if (typeof body.email !== 'string' || !EMAIL_PATTERN.test(body.email.trim())) {
+    errors.push('email is required and must be a valid email address');
+  }
+  if (typeof body.password !== 'string' || body.password.length < MIN_PASSWORD_LENGTH) {
+    errors.push(`password is required and must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  }
+
+  return errors;
+}

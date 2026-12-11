@@ -4,8 +4,8 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import db from './db.js';
-import { validatePainting, validateInquiry } from './src/validators.js';
-import { ensureAdmin } from './src/users.js';
+import { validatePainting, validateInquiry, validateRegistration } from './src/validators.js';
+import { ensureAdmin, hashPassword, checkPassword } from './src/users.js';
 
 // Create or refresh the admin account from ADMIN_EMAIL / ADMIN_PASSWORD on every start.
 await ensureAdmin(db);
@@ -284,6 +284,46 @@ app.post('/api/inquiries', (req, res) => {
 // ---------- Error handling ----------
 
 // Unknown routes
+// ---------- Customer accounts ----------
+
+// Register a new customer account. Passwords are hashed before they are stored.
+app.post('/api/users/register', async (req, res) => {
+  const errors = validateRegistration(req.body);
+  if (errors.length > 0) {
+    return res.status(400).json({ error: 'Invalid registration data', details: errors });
+  }
+
+  const name = req.body.name.trim();
+  const email = req.body.email.trim().toLowerCase();
+
+  const taken = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  if (taken) {
+    return res.status(409).json({ error: 'An account with this email already exists' });
+  }
+
+  const hash = await hashPassword(req.body.password);
+  const result = db
+    .prepare("INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, 'customer')")
+    .run(name, email, hash);
+
+  res.status(201).json({ id: result.lastInsertRowid, name, email, role: 'customer' });
+});
+
+// Check a customer's email and password. Sessions are added in a later step.
+// The error message is the same whether the email or the password is wrong, so attackers can't tell which.
+app.post('/api/users/login', async (req, res) => {
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+
+  const user = email ? db.prepare('SELECT * FROM users WHERE email = ?').get(email) : null;
+  const ok = user ? await checkPassword(password, user.password_hash) : false;
+  if (!ok) {
+    return res.status(401).json({ error: 'Email or password is incorrect' });
+  }
+
+  res.status(200).json({ id: user.id, name: user.name, email: user.email, role: user.role });
+});
+
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
