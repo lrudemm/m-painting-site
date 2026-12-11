@@ -70,7 +70,9 @@ function renderCard(painting) {
 
   // Placeholder until paintings have their own photos stored in the database.
   const image = document.createElement('img');
-  image.src = '/media/Artwork.png';
+  image.src = '/media/Artwork.jpg';
+  image.width = 500;
+  image.height = 500;
   image.alt = `Placeholder preview for ${painting.title}`;
   image.loading = 'lazy';
   image.className = 'painting-image';
