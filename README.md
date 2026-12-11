@@ -1,224 +1,112 @@
-# Painting API
+# Meghan Rud ~ Painting
 
-The backend and front end for the Meghan Rud ~ Painting gallery. Express serves a REST API and the static pages, and SQLite stores the data.
+A gallery and sales website for the oil paintings of Meghan Rud. Visitors browse paintings, send commission requests through a contact form, and create customer accounts. The site owner manages paintings and records sales from a protected admin area.
 
-## Requirements
+**Live site:** https://m-painting-site.onrender.com
 
-- Node.js 18.11 or newer (needed for `npm run dev`)
-- npm
+**Demo customer login (for the grader):** `demo@example.com` / `Demo-Test-2026`
 
-## Setup
+The admin account is not published here. The site owner signs in with the admin email and password set in the server's environment.
 
-```bash
-cd painting-api
-npm install
-npm run seed
-npm run dev
+## What the app does
+
+- **Public visitors:** view the gallery, read the blog and workshop pages, and send a commission inquiry from the contact form.
+- **Customers:** create an account, sign in and out, see "Welcome" with their name, and change their own name. A customer sees only their own purchases.
+- **Admin (the site owner):** signs in, adds, edits and deletes paintings, and records a sale to a customer. A painting can be sold only once.
+
+## Technology
+
+- **Server:** Node.js with Express 5
+- **Database:** SQLite through better-sqlite3
+- **Accounts:** bcryptjs password hashing and express-session login sessions
+- **Security:** helmet security headers, CSRF tokens on every form and data change, and parameterized SQL queries
+- **Tests:** Jest (unit and integration) and Playwright (browser)
+- **Front end:** HTML, CSS and plain JavaScript, with the Leaflet map library
+
+## Run it locally
+
+Requirements: Node.js 18.11 or newer, and npm. Run the commands below from the `painting-api` folder unless noted.
+
+1. Clone the repository:
+   ```
+   git clone https://github.com/lrudemm/m-painting-site.git
+   cd m-painting-site/painting-api
+   ```
+2. Install the packages:
+   ```
+   npm install
+   ```
+3. Create your settings file. It must sit in the `painting-api` folder:
+   ```
+   cp ../.env.example .env
+   ```
+4. Open `.env` and set `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Never commit this file.
+5. Start the server:
+   ```
+   npm start
+   ```
+6. Open http://localhost:3000/ in Chrome.
+
+## Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `ADMIN_EMAIL` | Email address of the admin account. The account is created or refreshed at startup. |
+| `ADMIN_NAME` | Name shown for the admin account. |
+| `ADMIN_PASSWORD` | Password for the admin account. Admin sign-in is refused while this is empty. |
+| `SESSION_SECRET` | Long random text that signs session cookies. Required when `NODE_ENV` is `production`. |
+| `NODE_ENV` | Set to `production` on the live server. This turns on Secure cookies and HSTS. |
+| `PORT` | Port the server listens on. Defaults to 3000. |
+| `DEMO_EMAIL`, `DEMO_NAME`, `DEMO_PASSWORD` | Optional demo customer account, created at startup for graders. |
+
+To create a session secret, run:
+
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-1. `cd painting-api` moves into the API folder, where `package.json` lives.
-2. `npm install` installs the dependencies.
-3. `npm run seed` adds 9 paintings and 3 inquiries. It only runs when the database is empty.
-4. `npm run dev` starts the server and restarts it whenever a file changes.
+## Run the tests
 
-Open `http://localhost:3000/` in your browser. To use a different port, run `PORT=4000 npm run dev`.
+From the `painting-api` folder:
 
-The database file `paintings.db` is created on first run from `schema.sql`.
-
-To clear all paintings and inquiries and seed again, run:
-
-```bash
-npm run seed -- --reset
+```
+npm test
 ```
 
-`npm start` runs the server without the auto-restart.
+This runs the Jest unit tests and the integration tests. The integration tests start the real server on a temporary database, so your own `paintings.db` is never changed.
 
-## Pages
-
-| URL | What it does |
-|-----|--------------|
-| `/` | Home page |
-| `/gallery.html` | Lists paintings from the API, with Edit and Delete on each card |
-| `/form.html` | Contact form. Sends the inquiry to `/api/inquiries` |
-| `/add-painting.html` | Form for adding a painting to `/api/paintings` |
-
-## Data model
-
-**`paintings`**
-
-| Field | Type | Notes |
-|-------|------|-------|
-| `id` | integer | Primary key, auto-incrementing |
-| `title` | text | **Required** |
-| `medium` | text | **Required**, e.g. "Oil on canvas" |
-| `width_in` | real | Optional, inches, above 0 |
-| `height_in` | real | Optional, inches, above 0 |
-| `price` | real | **Required**, 0 or more |
-| `status` | text | `available` (default) or `sold` |
-| `created_at` | text | Set automatically on insert |
-
-**`inquiries`**
-
-| Field | Type | Notes |
-|-------|------|-------|
-| `id` | integer | Primary key, auto-incrementing |
-| `painting_id` | integer | Optional. Foreign key to `paintings.id`. Set to empty if the painting is deleted |
-| `name` | text | **Required** |
-| `email` | text | **Required** |
-| `message` | text | **Required** |
-| `created_at` | text | Set automatically on insert |
-
-## API reference
-
-### Paintings
-
-| Method | Path | Success | Errors |
-|--------|------|---------|--------|
-| `GET` | `/api/paintings` | `200` list | — |
-| `GET` | `/api/paintings?q=term` | `200` list matching the title or medium | — |
-| `GET` | `/api/paintings/:id` | `200` one painting | `404` not found |
-| `POST` | `/api/paintings` | `201` created painting | `400` invalid data |
-| `PUT` | `/api/paintings/:id` | `200` updated painting | `400` invalid data, `404` not found |
-| `DELETE` | `/api/paintings/:id` | `204` no content | `404` not found |
-
-### Inquiries
-
-| Method | Path | Success | Errors |
-|--------|------|---------|--------|
-| `GET` | `/api/inquiries` | `200` list, newest first | — |
-| `GET` | `/api/inquiries/:id` | `200` one inquiry | `404` not found |
-| `POST` | `/api/inquiries` | `201` created inquiry | `400` invalid data |
-
-Malformed JSON returns `400`. Unknown routes return `404`. Unexpected server errors return `500`.
-
-## Sample requests
-
-These examples assume the server is running on port 3000.
-
-### List all paintings
-
-```bash
-curl -i http://localhost:3000/api/paintings
+```
+npx playwright install chromium
+npm run test:e2e
 ```
 
-Response `200 OK` contains an array of painting objects. An empty database returns `[]`.
+The first command downloads a browser, which you only need to do once. The second runs the Playwright browser tests on their own server, port 3100, with a temporary database.
 
-### Search paintings
+## Project layout
 
-```bash
-curl -i "http://localhost:3000/api/paintings?q=oak"
-```
+- `painting-api/server.js`: the Express server, routes, sessions and security settings
+- `painting-api/src/`: validation rules and the account code
+- `painting-api/schema.sql`: database tables
+- `painting-api/tests/`: Jest unit and integration tests, and Playwright browser tests
+- `public/`: the web pages
+- `js/`: the browser scripts
+- `css/`, `media/`: styles and images
 
-Response `200 OK` contains only the paintings whose title or medium includes "oak." Lists are ordered by ID.
+## Deployment
 
-### Create a painting
+The live site runs on Render's free Web Service plan.
 
-```bash
-curl -i -X POST http://localhost:3000/api/paintings \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Low Tide at Jax Beach","medium":"Oil on canvas","width_in":16,"height_in":20,"price":650}'
-```
-
-Response `201 Created`:
-
-```json
-{"id":10,"title":"Low Tide at Jax Beach","medium":"Oil on canvas","width_in":16,"height_in":20,"price":650,"status":"available","created_at":"2026-12-04 10:01:05"}
-```
-
-### Get one painting
-
-```bash
-curl -i http://localhost:3000/api/paintings/10
-```
-
-Response `200 OK` contains the painting object shown above.
-
-### Update a painting
-
-`PUT` replaces all fields, so send the full painting.
-
-```bash
-curl -i -X PUT http://localhost:3000/api/paintings/10 \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Low Tide at Jax Beach","medium":"Oil on canvas","width_in":16,"height_in":20,"price":700,"status":"sold"}'
-```
-
-Response `200 OK` contains the updated painting, with `"price":700` and `"status":"sold"`.
-
-### Delete a painting
-
-```bash
-curl -i -X DELETE http://localhost:3000/api/paintings/10
-```
-
-Response `204 No Content` with an empty body. Requesting the same painting again returns `404`.
-
-### Create an inquiry
-
-`painting_id` is optional. If it is given, it must match an existing painting.
-
-```bash
-curl -i -X POST http://localhost:3000/api/inquiries \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Test Visitor","email":"visitor@example.com","message":"Is the Oak Lane Study still available?","painting_id":7}'
-```
-
-Response `201 Created`:
-
-```json
-{"id":9,"painting_id":7,"name":"Test Visitor","email":"visitor@example.com","message":"Is the Oak Lane Study still available?","created_at":"2026-12-04 10:20:00"}
-```
-
-### Error examples
-
-Missing required fields on create (`400 Bad Request`):
-
-```bash
-curl -i -X POST http://localhost:3000/api/paintings \
-  -H "Content-Type: application/json" \
-  -d '{"title":""}'
-```
-
-```json
-{"error":"Invalid painting data","details":["title is required and must be a non-empty string","medium is required and must be a non-empty string","price is required and must be a number of 0 or more"]}
-```
-
-Invalid email on an inquiry (`400 Bad Request`):
-
-```bash
-curl -i -X POST http://localhost:3000/api/inquiries \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Test","email":"not-an-email","message":"Hi"}'
-```
-
-```json
-{"error":"Invalid inquiry data","details":["email is required and must be a valid email address"]}
-```
-
-Painting that does not exist (`404 Not Found`):
-
-```bash
-curl -i http://localhost:3000/api/paintings/999
-```
-
-```json
-{"error":"Painting not found"}
-```
-
-## Implementation notes
-
-- Every database statement uses `?` placeholders with bound values. No user input is concatenated into SQL, including the search term.
-- The server validates input on `POST` and `PUT` for paintings, and on `POST` for inquiries, before anything is written.
-- Unexpected errors return `500 Internal server error`, and the details are logged on the server only.
-- The server serves only the front-end folders (`public`, `css`, `js`, `media`). The API source, the database, and the Git folder are not served.
-- The front end builds every card with DOM methods and `textContent`, so database text is never read as HTML.
-
-## Testing
-
-- **API:** Each endpoint was tested with `curl`, including the status codes listed above, bad input, search text containing SQL, and requests for deleted records.
-- **Pages:** Tested in Safari: the contact form, the add-painting form, the gallery list, the loading and error states, Edit and Cancel, Delete, a stale card after another window deleted the painting, and the empty state.
+- Root directory: `painting-api`
+- Build command: `npm install`
+- Start command: `npm run seed && npm start`
+- Health check path: `/api/paintings`
+- Environment variables: set in the Render dashboard, not in the code
 
 ## Known limits
 
-- The pages have no login yet. Anyone with the link can add, edit, or delete paintings. Accounts and security are planned for Milestone 3.
-- Paintings don't have their own photos yet. Each card shows a placeholder image.
+- The free Render plan has no persistent disk. The server restarts after idle periods and resets the database, so customer accounts, sales and any paintings added since the last restart are lost. The admin and demo accounts are recreated at startup, and the sample paintings are reseeded.
+- Sessions are stored in the server's memory, so everyone is signed out on restart. Express warns that this does not scale past one server process, which is fine for this single free instance.
+- The admin account is shared by the site owner and the artist, so the site does not record which person made a change.
+- Purchases are recorded by the admin. The site does not take payments.
+- The content policy allows inline styles, because the Leaflet map library sets some styles from JavaScript.
+- Sign-in and registration use a token from the session, which lasts 8 hours.
