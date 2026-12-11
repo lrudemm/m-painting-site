@@ -1,6 +1,7 @@
 import 'dotenv/config'; // Loads a local .env file into process.env, if one exists.
 import express from 'express';
 import session from 'express-session';
+import helmet from 'helmet';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +14,20 @@ await ensureAdmin(db);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Security headers. The content policy allows only what the site uses: its own files and map tiles from OpenStreetMap.
+// HTTPS-only settings are turned on only in production, so plain http://localhost still works while you develop.
+const isProduction = process.env.NODE_ENV === 'production';
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      'img-src': ["'self'", 'data:', 'https://tile.openstreetmap.org'],
+      'upgrade-insecure-requests': isProduction ? [] : null,
+    },
+  },
+  strictTransportSecurity: isProduction ? { maxAge: 31536000, includeSubDomains: false } : false,
+}));
 
 app.use(express.json());
 
