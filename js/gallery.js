@@ -64,7 +64,7 @@ function makeInput(type, id, value, options = {}) {
 }
 
 // Builds one painting card with Edit and Delete buttons.
-function renderCard(painting) {
+function renderCard(painting, isFirst = false) {
   const card = document.createElement('li');
   card.className = 'painting-card';
 
@@ -74,7 +74,9 @@ function renderCard(painting) {
   image.width = 500;
   image.height = 500;
   image.alt = `Placeholder preview for ${painting.title}`;
-  image.loading = 'lazy';
+  // The first card is the largest visible picture, so load it right away with high priority.
+  image.loading = 'eager';
+  image.fetchPriority = isFirst ? 'high' : 'auto';
   image.className = 'painting-image';
 
   const title = document.createElement('h2');
@@ -110,10 +112,10 @@ function renderCard(painting) {
 function renderPaintings(paintings) {
   grid.replaceChildren();
   paintingsById.clear();
-  for (const painting of paintings) {
+  paintings.forEach((painting, index) => {
     paintingsById.set(painting.id, painting);
-    grid.append(renderCard(painting));
-  }
+    grid.append(renderCard(painting, index === 0));
+  });
 }
 
 // Replaces a card with an editing form. Saving sends PUT and redraws the card.

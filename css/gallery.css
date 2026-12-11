@@ -29,6 +29,7 @@
 }
 
 .painting-grid {
+  min-height: 50vh;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: var(--space-md);
