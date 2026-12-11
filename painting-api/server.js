@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import db from './db.js';
-import { validatePainting, validateInquiry, validateRegistration } from './src/validators.js';
+import { validatePainting, validateInquiry, validateRegistration, validateProfile } from './src/validators.js';
 import { ensureAdmin, hashPassword, checkPassword } from './src/users.js';
 
 // Create or refresh the admin account from ADMIN_EMAIL / ADMIN_PASSWORD on every start.
@@ -56,57 +56,11 @@ function parseId(raw) {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-// ---------- Admin login ----------
+// ---------- Sign-in guards ----------
 
-// The admin password comes from the environment, never from the code.
-// If it is missing, login always fails, so add, edit and delete stay locked.
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
-const SESSION_COOKIE = 'admin_session';
-const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
-const sessions = new Map(); // session token -> { expires, csrfToken }
-
-if (ADMIN_PASSWORD === '') {
-  console.warn('ADMIN_PASSWORD is not set. Admin login is disabled, so add, edit and delete are refused.');
-}
-
-// Compares fixed-length SHA-256 digests in constant time, so timing does not reveal the password.
-function passwordMatches(candidate) {
-  if (ADMIN_PASSWORD === '' || typeof candidate !== 'string') return false;
-  const a = crypto.createHash('sha256').update(candidate).digest();
-  const b = crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
-  return crypto.timingSafeEqual(a, b);
-}
-
-// Reads one cookie from the Cookie header. Returns null if it is absent.
-function readCookie(req, name) {
-  for (const part of (req.headers.cookie || '').split(';')) {
-    const [key, ...rest] = part.trim().split('=');
-    if (key === name) return decodeURIComponent(rest.join('='));
-  }
-  return null;
-}
-
-// Returns the signed-in session for this request, or null if there is none or it has expired.
-function currentSession(req) {
-  const token = readCookie(req, SESSION_COOKIE);
-  if (!token || !sessions.has(token)) return null;
-  const session = sessions.get(token);
-  if (Date.now() > session.expires) {
-    sessions.delete(token);
-    return null;
-  }
-  return session;
-}
-
-// Cookie flags: HttpOnly keeps scripts from reading it, SameSite=Strict blocks cross-site requests,
-// and Secure is only on in production so local HTTP testing still works.
-function cookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: 'strict',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-  };
+// Random token for the CSRF check. It lives in the session, and the page receives it after sign-in.
+function newCsrfToken() {
+  return crypto.randomBytes(32).toString('hex');
 }
 
 // Compares two strings in constant time. Returns false if either is missing or the lengths differ.
@@ -117,47 +71,63 @@ function tokensMatch(a, b) {
   return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
 }
 
-// Guard for every route that changes a painting. Runs before the route's validation.
-// 1. The visitor must be signed in, or the request gets 401.
-// 2. The request must send the session's CSRF token in the X-CSRF-Token header, or it gets 403.
-//    A page on another site cannot read that token, so it cannot send the header.
-function requireAdmin(req, res, next) {
-  const session = currentSession(req);
-  if (!session) {
-    return res.status(401).json({ error: 'Admin login required' });
+// Guard 1: the visitor must be signed in, or the request gets 401.
+function requireLogin(req, res, next) {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: 'Login required' });
   }
-  if (!tokensMatch(req.get('X-CSRF-Token'), session.csrfToken)) {
+  next();
+}
+
+// Guard 2: the request must send the session's CSRF token in the X-CSRF-Token header, or it gets 403.
+// A page on another site cannot read that token, so it cannot send the header.
+function requireCsrf(req, res, next) {
+  if (!tokensMatch(req.get('X-CSRF-Token'), req.session.csrfToken)) {
     return res.status(403).json({ error: 'Invalid or missing CSRF token' });
   }
   next();
 }
 
-app.post('/api/admin/login', (req, res) => {
-  const password = req.body ? req.body.password : undefined;
-  if (!passwordMatches(password)) {
-    return res.status(401).json({ error: 'Incorrect password' });
+// Guard for painting changes: signed in, an admin account, and a valid CSRF token.
+function requireAdmin(req, res, next) {
+  requireLogin(req, res, () => {
+    const user = db.prepare('SELECT role FROM users WHERE id = ?').get(req.session.userId);
+    if (!user || user.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin account required' });
+    }
+    requireCsrf(req, res, next);
+  });
+}
+
+// ---------- Admin sign-in ----------
+
+// Signs in the admin account with its email and password. Starts a fresh session.
+app.post('/api/admin/login', async (req, res) => {
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+
+  const user = email
+    ? db.prepare("SELECT * FROM users WHERE email = ? AND role = 'admin'").get(email)
+    : null;
+  const ok = user ? await checkPassword(password, user.password_hash) : false;
+  if (!ok) {
+    return res.status(401).json({ error: 'Email or password is incorrect' });
   }
-  const token = crypto.randomBytes(32).toString('hex');
-  const csrfToken = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, { expires: Date.now() + SESSION_TTL_MS, csrfToken });
-  res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_TTL_MS });
-  res.status(200).json({ admin: true, csrfToken });
+
+  req.session.regenerate((err) => {
+    if (err) return res.status(500).json({ error: 'Could not start a session' });
+    req.session.userId = user.id;
+    req.session.csrfToken = newCsrfToken();
+    res.status(200).json({ admin: true, csrfToken: req.session.csrfToken });
+  });
 });
 
-app.post('/api/admin/logout', (req, res) => {
-  const token = readCookie(req, SESSION_COOKIE);
-  if (token) sessions.delete(token);
-  res.clearCookie(SESSION_COOKIE, cookieOptions());
-  res.status(204).end();
-});
-
-// Lets the front end show or hide the admin controls. A signed-in visitor also gets the CSRF token.
+// Tells the admin page whether an admin is signed in, and gives it the CSRF token if so.
 app.get('/api/admin/session', (req, res) => {
-  const session = currentSession(req);
-  if (!session) {
-    return res.status(200).json({ admin: false });
-  }
-  res.status(200).json({ admin: true, csrfToken: session.csrfToken });
+  if (!req.session.userId) return res.json({ admin: false });
+  const user = db.prepare('SELECT role FROM users WHERE id = ?').get(req.session.userId);
+  if (!user || user.role !== 'admin') return res.json({ admin: false });
+  res.json({ admin: true, csrfToken: req.session.csrfToken });
 });
 
 // ---------- Endpoints ----------
@@ -346,12 +316,13 @@ app.post('/api/users/login', async (req, res) => {
   req.session.regenerate((err) => {
     if (err) return res.status(500).json({ error: 'Could not start a session' });
     req.session.userId = user.id;
-    res.status(200).json({ id: user.id, name: user.name, email: user.email, role: user.role });
+    req.session.csrfToken = newCsrfToken();
+    res.status(200).json({ id: user.id, name: user.name, email: user.email, role: user.role, csrfToken: req.session.csrfToken });
   });
 });
 
 // Ends the customer's session on the server and clears the cookie.
-app.post('/api/users/logout', (req, res) => {
+app.post('/api/users/logout', requireCsrf, (req, res) => {
   req.session.destroy((err) => {
     res.clearCookie('customer_session', { path: '/' });
     if (err) return res.status(500).json({ error: 'Could not log out' });
@@ -367,6 +338,17 @@ app.get('/api/users/me', (req, res) => {
     req.session.destroy(() => {});
     return res.status(401).json({ error: 'Not logged in' });
   }
+  res.status(200).json({ ...user, csrfToken: req.session.csrfToken });
+});
+
+// Lets a signed-in customer change their own name. Nobody can change another customer's name.
+app.put('/api/users/me', requireLogin, requireCsrf, (req, res) => {
+  const errors = validateProfile(req.body);
+  if (errors.length > 0) {
+    return res.status(400).json({ error: 'Invalid profile data', details: errors });
+  }
+  db.prepare('UPDATE users SET name = ? WHERE id = ?').run(req.body.name.trim(), req.session.userId);
+  const user = db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(req.session.userId);
   res.status(200).json(user);
 });
 

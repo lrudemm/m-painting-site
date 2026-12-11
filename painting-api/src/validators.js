@@ -75,3 +75,12 @@ export function validateRegistration(body) {
 
   return errors;
 }
+
+// Validates a profile update (the customer's own name). Returns an array of problems (empty = valid).
+export function validateProfile(body) {
+  const errors = [];
+  if (typeof body.name !== 'string' || body.name.trim() === '' || body.name.trim().length > 100) {
+    errors.push('name is required and must be 1 to 100 characters');
+  }
+  return errors;
+}

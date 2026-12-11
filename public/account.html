@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Account ~ Meghan Rud</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/gallery.css" />
+    <script src="../js/account.js" defer></script>
+  </head>
+  <body>
+    <!-- ===== Header ===== -->
+    <header class="site-header">
+      <div class="logo-badge" aria-hidden="true">MR</div>
+      <p class="wordmark">Meghan Rud <span>~ Painting</span></p>
+    </header>
+
+    <main>
+      <h1 class="page-title">My Account</h1>
+
+      <!-- Shown when nobody is signed in -->
+      <section id="signedOutSection" class="admin-bar" hidden>
+        <h2>Create an account</h2>
+        <form id="registerForm" class="admin-login">
+          <label for="registerName">Name</label>
+          <input type="text" id="registerName" name="name" autocomplete="name" required maxlength="100" />
+          <label for="registerEmail">Email</label>
+          <input type="email" id="registerEmail" name="email" autocomplete="email" required />
+          <label for="registerPassword">Password (at least 8 characters)</label>
+          <input type="password" id="registerPassword" name="password" autocomplete="new-password" minlength="8" required />
+          <button type="submit" class="card-button">Create account</button>
+          <p id="registerError" class="admin-error" role="alert" hidden></p>
+        </form>
+
+        <h2>Sign in</h2>
+        <form id="loginForm" class="admin-login">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" name="email" autocomplete="email" required />
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" name="password" autocomplete="current-password" required />
+          <button type="submit" class="card-button">Sign in</button>
+          <p id="loginError" class="admin-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <!-- Shown when a customer is signed in -->
+      <section id="signedInSection" class="admin-bar" hidden>
+        <h2 id="welcomeHeading"></h2>
+        <form id="profileForm" class="admin-login">
+          <label for="profileName">Change your name</label>
+          <input type="text" id="profileName" name="name" autocomplete="name" required maxlength="100" />
+          <button type="submit" class="card-button">Save name</button>
+          <p id="profileMessage" class="admin-error" role="status" hidden></p>
+        </form>
+        <button id="logoutButton" type="button" class="card-button">Sign out</button>
+      </section>
+
+      <p><a href="gallery.html">Back to Paintings for Sale</a></p>
+    </main>
+
+    <!-- ===== Footer ===== -->
+    <footer class="site-footer">
+      <p>&copy; 2026 Meghan Rud ~ Painting.</p>
+    </footer>
+  </body>
+</html>
