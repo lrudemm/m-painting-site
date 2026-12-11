@@ -7,13 +7,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import db from './db.js';
 import { validatePainting, validateInquiry, validateRegistration, validateProfile, validatePurchase } from './src/validators.js';
-import { ensureAdmin, hashPassword, checkPassword } from './src/users.js';
+import { ensureAdmin, ensureDemoCustomer, hashPassword, checkPassword } from './src/users.js';
 
 // Create or refresh the admin account from ADMIN_EMAIL / ADMIN_PASSWORD on every start.
 await ensureAdmin(db);
+// Create or refresh the grader's demo customer account from DEMO_EMAIL / DEMO_PASSWORD on every start.
+await ensureDemoCustomer(db);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Render puts the app behind a proxy that handles HTTPS. Trusting one proxy hop lets secure cookies work.
+app.set('trust proxy', 1);
 
 // Security headers. The content policy allows only what the site uses: its own files and map tiles from OpenStreetMap.
 // HTTPS-only settings are turned on only in production, so plain http://localhost still works while you develop.

@@ -60,6 +60,9 @@ beforeAll(async () => {
       ADMIN_EMAIL: ADMIN.email,
       ADMIN_PASSWORD: ADMIN.password,
       ADMIN_NAME: 'Test Admin',
+      DEMO_EMAIL: 'demo@test.local',
+      DEMO_PASSWORD: 'demo-test-pass',
+      DEMO_NAME: 'Demo Customer',
     },
     stdio: 'ignore',
   });
@@ -165,6 +168,12 @@ describe('sign-in and access rules', () => {
       csrf: token.data.csrfToken,
     });
     expect(withToken.status).toBe(201);
+  });
+
+  test('the demo customer account from the environment can sign in', async () => {
+    const res = await postWithToken('/api/users/login', { email: 'demo@test.local', password: 'demo-test-pass' });
+    expect(res.status).toBe(200);
+    expect(res.data.role).toBe('customer');
   });
 
   test('a customer sees only their own purchases', async () => {

@@ -29,3 +29,21 @@ export async function ensureAdmin(db, env = process.env) {
 
   return db.prepare('SELECT id FROM users WHERE email = ?').get(email).id;
 }
+
+// Creates or refreshes a demo customer account for the grader, from DEMO_EMAIL / DEMO_NAME / DEMO_PASSWORD.
+// It runs on every startup, because the free Render plan resets the database on restart.
+// Returns the demo account's id, or null if the variables are not set.
+export async function ensureDemoCustomer(db, env = process.env) {
+  const email = (env.DEMO_EMAIL || '').trim().toLowerCase();
+  const password = env.DEMO_PASSWORD || '';
+  const name = (env.DEMO_NAME || 'Demo Customer').trim();
+  if (!email || !password) return null;
+
+  const hash = await hashPassword(password);
+  db.prepare(`
+    INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, 'customer')
+    ON CONFLICT(email) DO UPDATE SET name = excluded.name, password_hash = excluded.password_hash, role = 'customer'
+  `).run(name, email, hash);
+
+  return db.prepare('SELECT id FROM users WHERE email = ?').get(email).id;
+}
