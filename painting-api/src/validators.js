@@ -84,3 +84,19 @@ export function validateProfile(body) {
   }
   return errors;
 }
+
+// Validates a sale recorded by the admin. Returns an array of problems (empty = valid).
+export function validatePurchase(body) {
+  const errors = [];
+  if (!Number.isInteger(body.user_id) || body.user_id <= 0) {
+    errors.push('user_id is required and must be a positive whole number');
+  }
+  if (!Number.isInteger(body.painting_id) || body.painting_id <= 0) {
+    errors.push('painting_id is required and must be a positive whole number');
+  }
+  if (body.price_paid !== undefined && body.price_paid !== null &&
+      (typeof body.price_paid !== 'number' || !Number.isFinite(body.price_paid) || body.price_paid < 0)) {
+    errors.push('price_paid, if given, must be a number of 0 or more');
+  }
+  return errors;
+}

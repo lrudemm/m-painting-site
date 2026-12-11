@@ -33,3 +33,14 @@ CREATE TABLE IF NOT EXISTS users (
   role          TEXT    NOT NULL DEFAULT 'customer' CHECK (role IN ('admin', 'customer')),
   created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Sales. Each painting can be sold once, so painting_id is unique.
+-- If a painting is deleted, the sale record stays with painting_id cleared.
+CREATE TABLE IF NOT EXISTS purchases (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  painting_id INTEGER UNIQUE REFERENCES paintings(id) ON DELETE SET NULL,
+  price_paid  REAL    NOT NULL CHECK (price_paid >= 0),
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_purchases_user_id ON purchases(user_id);

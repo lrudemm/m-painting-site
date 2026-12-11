@@ -1,4 +1,4 @@
-import { validateRegistration, validateProfile } from '../../src/validators.js';
+import { validateRegistration, validateProfile, validatePurchase } from '../../src/validators.js';
 
 describe('validateRegistration', () => {
   test('accepts a name, valid email and a password of 8 or more characters', () => {
@@ -26,6 +26,19 @@ describe('validateProfile', () => {
     ]);
     expect(validateProfile({ name: 'x'.repeat(101) })).toEqual([
       'name is required and must be 1 to 100 characters',
+    ]);
+  });
+});
+
+describe('validatePurchase', () => {
+  test('accepts a customer id, painting id and optional price', () => {
+    expect(validatePurchase({ user_id: 2, painting_id: 5, price_paid: 650 })).toEqual([]);
+  });
+
+  test('rejects a missing painting id and a negative price', () => {
+    expect(validatePurchase({ user_id: 2, price_paid: -1 })).toEqual([
+      'painting_id is required and must be a positive whole number',
+      'price_paid, if given, must be a number of 0 or more',
     ]);
   });
 });

@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import db from './db.js';
-import { validatePainting, validateInquiry, validateRegistration, validateProfile } from './src/validators.js';
+import { validatePainting, validateInquiry, validateRegistration, validateProfile, validatePurchase } from './src/validators.js';
 import { ensureAdmin, hashPassword, checkPassword } from './src/users.js';
 
 // Create or refresh the admin account from ADMIN_EMAIL / ADMIN_PASSWORD on every start.
@@ -350,6 +350,57 @@ app.put('/api/users/me', requireLogin, requireCsrf, (req, res) => {
   db.prepare('UPDATE users SET name = ? WHERE id = ?').run(req.body.name.trim(), req.session.userId);
   const user = db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(req.session.userId);
   res.status(200).json(user);
+});
+
+// ---------- Sales ----------
+
+// Admin records that a painting was sold to a customer. A painting can only be sold once.
+app.post('/api/purchases', requireAdmin, (req, res) => {
+  const errors = validatePurchase(req.body);
+  if (errors.length > 0) {
+    return res.status(400).json({ error: 'Invalid purchase data', details: errors });
+  }
+
+  const { user_id, painting_id } = req.body;
+  const price_paid = req.body.price_paid;
+
+  const customer = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'customer'").get(user_id);
+  if (!customer) {
+    return res.status(400).json({ error: 'Invalid purchase data', details: ['user_id does not match a customer account'] });
+  }
+
+  const painting = db.prepare('SELECT id, price, status FROM paintings WHERE id = ?').get(painting_id);
+  if (!painting) {
+    return res.status(400).json({ error: 'Invalid purchase data', details: ['painting_id does not match an existing painting'] });
+  }
+  if (painting.status === 'sold') {
+    return res.status(409).json({ error: 'This painting has already been sold' });
+  }
+
+  // Record the sale and mark the painting sold together, so one cannot happen without the other.
+  const record = db.transaction(() => {
+    const result = db
+      .prepare('INSERT INTO purchases (user_id, painting_id, price_paid) VALUES (?, ?, ?)')
+      .run(user_id, painting_id, price_paid ?? painting.price);
+    db.prepare("UPDATE paintings SET status = 'sold' WHERE id = ?").run(painting_id);
+    return result.lastInsertRowid;
+  });
+  const id = record();
+
+  res.status(201).json(db.prepare('SELECT * FROM purchases WHERE id = ?').get(id));
+});
+
+// A signed-in customer sees only their own purchases.
+app.get('/api/users/me/purchases', requireLogin, (req, res) => {
+  const rows = db.prepare(`
+    SELECT purchases.id, purchases.price_paid, purchases.created_at,
+           paintings.title, paintings.medium
+    FROM purchases
+    LEFT JOIN paintings ON paintings.id = purchases.painting_id
+    WHERE purchases.user_id = ?
+    ORDER BY purchases.created_at DESC, purchases.id DESC
+  `).all(req.session.userId);
+  res.status(200).json(rows);
 });
 
 app.use((req, res) => {
