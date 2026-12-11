@@ -5,6 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import db from './db.js';
 import { validatePainting, validateInquiry } from './src/validators.js';
+import { ensureAdmin } from './src/users.js';
+
+// Create or refresh the admin account from ADMIN_EMAIL / ADMIN_PASSWORD on every start.
+await ensureAdmin(db);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
